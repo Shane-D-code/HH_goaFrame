@@ -1,0 +1,29 @@
+{
+  "name": "hhgoa-gen",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "postinstall": "node scripts/copy-wasm.js && node scripts/fetch-models.js && node scripts/fetch-imgly-data.js",
+    "models": "node scripts/fetch-models.js",
+    "wasm": "node scripts/copy-wasm.js",
+    "imgly-data": "node scripts/fetch-imgly-data.js"
+  },
+  "dependencies": {
+    "@imgly/background-removal": "^1.7.0",
+    "@mediapipe/tasks-vision": "^1.0.1",
+    "heic2any": "^0.0.4",
+    "next": "16.3.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "puppeteer-core": "^25.5.0",
+    "typescript": "^5"
+  }
+}

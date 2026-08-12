@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>DeepLab v3 person-mask probe</title>
+<style>
+  body { font-family: ui-monospace, monospace; font-size: 11px; background: #111; color: #eee; padding: 12px; }
+  pre { white-space: pre; line-height: 1; }
+  #status { color: #ffd400; margin: 8px 0; }
+</style>
+</head>
+<body>
+<input type="file" id="file" accept="image/*" />
+<div id="status">waiting for file…</div>
+<pre id="out"></pre>
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  const out = [];
+  const log = (line) => out.push(line);
+  const render = () => { $("out").textContent = out.join("\n"); };
+
+  const MODEL = "/models/deeplab_v3.tflite";
+
+  $("file").addEventListener("change", async () => {
+    const f = $("file").files[0];
+    if (!f) return;
+    $("status").textContent = "loading tasks-vision…";
+    try {
+      const vision = await import("/probe-lib/vision_bundle.mjs");
+      $("status").textContent = "loading wasm + model…";
+      const wasm = await vision.FilesetResolver.forVisionTasks("/mediapipe/wasm");
+      const segmenter = await vision.ImageSegmenter.createFromOptions(wasm, {
+        baseOptions: { modelAssetPath: MODEL, delegate: "GPU" },
+        outputCategoryMask: true,
+        outputConfidenceMasks: true,
+      });
+
+      const img = new Image();
+      img.src = URL.createObjectURL(f);
+      await img.decode();
+
+      const long = Math.max(img.naturalWidth, img.naturalHeight);
+      const scale = long > 1024 ? 1024 / long : 1;
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * scale);
+      c.height = Math.round(img.naturalHeight * scale);
+      const ctx = c.getContext("2d");
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+
+      $("status").textContent = "segmenting…";
+      const res = segmenter.segment(c);
+      const mask = res.categoryMask;
+      const cat = mask.getAsFloat32Array();
+      const confs = res.confidenceMasks;
+      const mw = mask.width, mh = mask.height;
+      const personConf = confs && confs.length > 15 ? confs[15].getAsFloat32Array() : null;
+
+      const cnt = new Map();
+      for (let i = 0; i < cat.length; i++) cnt.set(cat[i], (cnt.get(cat[i]) || 0) + 1);
+      log("mask: " + mw + "x" + mh + "  top classes: " +
+        [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => k + "=" + v).join("  "));
+      log("personConfidenceMasks: " + (personConf ? "yes" : "no"));
+
+      const soft = personConf ? new Float32Array(personConf) : null;
+      const ascii = (data, CW, CH) => {
+        let s = "";
+        for (let gy = 0; gy < CH; gy++) {
+          let line = "";
+          for (let gx = 0; gx < CW; gx++) {
+            const x0 = Math.floor(gx / CW * mw), x1 = Math.floor((gx + 1) / CW * mw);
+            const y0 = Math.floor(gy / CH * mh), y1 = Math.floor((gy + 1) / CH * mh);
+            let sum = 0, n = 0;
+            for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { sum += data[y * mw + x]; n++; }
+            const v = sum / n;
+            line += v > 0.55 ? "@" : v > 0.2 ? "#" : v > 0.05 ? ":" : " ";
+          }
+          s += line + "\n";
+        }
+        return s;
+      };
+      const stats = (data, label) => {
+        let minX = mw, minY = mh, maxX = -1, maxY = -1, n = 0;
+        for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) {
+          if (data[y * mw + x] >= 0.5) {
+            n++;
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
+          }
+        }
+        log(label + " bounds: x=" + minX + " y=" + minY + " w=" + (maxX - minX + 1) + " h=" + (maxY - minY + 1) +
+          "  fgRatio=" + (n / (mw * mh)).toFixed(4));
+      };
+
+      if (soft) {
+        stats(soft, "SOFT(personConf)");
+        log("SOFT personConf ASCII (47x60):");
+        log(ascii(soft, 47, 60));
+      }
+      const hard = new Float32Array(mw * mh);
+      for (let i = 0; i < cat.length; i++) hard[i] = cat[i] === 15 ? 1 : 0;
+      stats(hard, "HARD(class==15)");
+      log("HARD person-class ASCII (47x60):");
+      log(ascii(hard, 47, 60));
+
+      $("status").textContent = "done";
+      render();
+    } catch (e) {
+      $("status").textContent = "ERROR: " + String(e).slice(0, 400);
+      render();
+    }
+  });
+</script>
+</body>
+</html>

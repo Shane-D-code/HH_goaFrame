@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000">
+  <rect width="1600" height="1000" fill="#d7e7da"/>
+  <path d="M0 820 Q300 740 620 820 T1240 820 T1600 820 L1600 1000 L0 1000 Z" fill="#08713f"/>
+  <path d="M0 900 Q400 830 800 900 T1600 900 L1600 1000 L0 1000 Z" fill="#056033"/>
+  <circle cx="1400" cy="150" r="90" fill="#ffd400"/>
+  
+  <circle cx="1300" cy="420" r="200" fill="#f3c9a0"/>
+  <path d="M1060 540
+           Q1060 180 1300 180
+           Q1540 180 1540 540
+           Q1500 680 1440 720
+           L1440 1000
+           Q1300 1080 1160 1000
+           L1160 720
+           Q1100 680 1060 540 Z" fill="#3a2b1f"/>
+  <circle cx="1240" cy="440" r="26" fill="#ffffff"/>
+  <circle cx="1360" cy="440" r="26" fill="#ffffff"/>
+  <circle cx="1242" cy="442" r="13" fill="#2b1f16"/>
+  <circle cx="1358" cy="442" r="13" fill="#2b1f16"/>
+  <path d="M1260 530 Q1300 560 1340 530" fill="none" stroke="#c2653a" stroke-width="14" stroke-linecap="round"/>
+  <path d="M1160 720 Q1140 860 1170 980" fill="none" stroke="#3a2b1f" stroke-width="18" stroke-linecap="round"/>
+  <path d="M1440 720 Q1460 860 1430 980" fill="none" stroke="#3a2b1f" stroke-width="18" stroke-linecap="round"/>
+
+</svg>

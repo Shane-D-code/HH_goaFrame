@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 60" width="180" height="60" role="img" aria-label="Waves">
+  <g fill="none" stroke-linecap="round" stroke-width="6">
+    <path d="M8 18 Q24 6 40 18 T72 18 T104 18 T136 18 T168 18" stroke="#FF007A"/>
+    <path d="M8 34 Q24 22 40 34 T72 34 T104 34 T136 34 T168 34" stroke="#08713F"/>
+    <path d="M8 50 Q24 38 40 50 T72 50 T104 50 T136 50 T168 50" stroke="#062D22"/>
+  </g>
+</svg>

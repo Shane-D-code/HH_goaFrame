@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>DeepLab v3 confidence detail probe</title>
+<style>
+  body { font-family: ui-monospace, monospace; font-size: 11px; background: #111; color: #eee; padding: 12px; }
+  pre { white-space: pre; line-height: 1; }
+  #status { color: #ffd400; margin: 8px 0; }
+</style>
+</head>
+<body>
+<input type="file" id="file" accept="image/*" />
+<div id="status">waiting for file…</div>
+<pre id="out"></pre>
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  const out = [];
+  const log = (line) => out.push(line);
+  const render = () => { $("out").textContent = out.join("\n"); };
+
+  const MODEL = "/models/deeplab_v3.tflite";
+
+  $("file").addEventListener("change", async () => {
+    const f = $("file").files[0];
+    if (!f) return;
+    $("status").textContent = "loading tasks-vision…";
+    try {
+      const vision = await import("/probe-lib/vision_bundle.mjs");
+      $("status").textContent = "loading wasm + model…";
+      const wasm = await vision.FilesetResolver.forVisionTasks("/mediapipe/wasm");
+      const segmenter = await vision.ImageSegmenter.createFromOptions(wasm, {
+        baseOptions: { modelAssetPath: MODEL, delegate: "GPU" },
+        outputCategoryMask: true,
+        outputConfidenceMasks: true,
+      });
+
+      const img = new Image();
+      img.src = URL.createObjectURL(f);
+      await img.decode();
+
+      const long = Math.max(img.naturalWidth, img.naturalHeight);
+      const scale = long > 1024 ? 1024 / long : 1;
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * scale);
+      c.height = Math.round(img.naturalHeight * scale);
+      const ctx = c.getContext("2d");
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+
+      $("status").textContent = "segmenting…";
+      const res = segmenter.segment(c);
+      const cat = res.categoryMask.getAsFloat32Array();
+      const mw = res.categoryMask.width, mh = res.categoryMask.height;
+      const confs = res.confidenceMasks;
+      const personConf = confs && confs.length > 15 ? new Float32Array(confs[15].getAsFloat32Array()) : null;
+
+      log("mask: " + mw + "x" + mh);
+      if (!personConf) { log("NO person confidence mask"); $("status").textContent = "done"; render(); return; }
+
+      // ---- numeric confidence grid (value*10 rounded) ----
+      const grid = (data, CW, CH) => {
+        let s = "";
+        for (let gy = 0; gy < CH; gy++) {
+          let line = "";
+          for (let gx = 0; gx < CW; gx++) {
+            const x0 = Math.floor(gx / CW * mw), x1 = Math.floor((gx + 1) / CW * mw);
+            const y0 = Math.floor(gy / CH * mh), y1 = Math.floor((gy + 1) / CH * mh);
+            let sum = 0, n = 0;
+            for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { sum += data[y * mw + x]; n++; }
+            const v = sum / n;
+            line += (v >= 0.95 ? "A" : v >= 0.85 ? "9" : v >= 0.7 ? "7" : v >= 0.5 ? "5" : v >= 0.3 ? "3" : v >= 0.15 ? "1" : ".");
+          }
+          s += line + "\n";
+        }
+        return s;
+      };
+      log("SOFT personConf numeric grid (47x60):");
+      log(grid(personConf, 47, 60));
+
+      // ---- bottom-half separation analysis ----
+      const y0 = Math.floor(mh * 0.55);
+      log("\nrows from y=" + y0 + " to " + (mh - 1) + " (bottom 45%):");
+      log("row  mean  frac>0.3  frac>0.5  frac>0.7  frac>0.9  max");
+      for (let y = y0; y < mh; y += Math.max(1, Math.floor(mh / 40))) {
+        let sum = 0, n = 0, mx = 0;
+        let f3 = 0, f5 = 0, f7 = 0, f9 = 0;
+        for (let x = 0; x < mw; x++) {
+          const v = personConf[y * mw + x];
+          sum += v; n++;
+          if (v > mx) mx = v;
+          if (v > 0.3) f3++; if (v > 0.5) f5++; if (v > 0.7) f7++; if (v > 0.9) f9++;
+        }
+        const mean = sum / n;
+        log(String(y).padStart(4) + "  " + mean.toFixed(3) + "  " +
+            (f3 / n).toFixed(2) + "    " + (f5 / n).toFixed(2) + "    " +
+            (f7 / n).toFixed(2) + "    " + (f9 / n).toFixed(2) + "    " + mx.toFixed(2));
+      }
+
+      // ---- horizontal profile at a few bottom rows: where is the person's legs? ----
+      log("\nhorizontal confidence profile (47 cols) at selected rows:");
+      for (const ry of [Math.floor(mh*0.6), Math.floor(mh*0.7), Math.floor(mh*0.8), Math.floor(mh*0.9)]) {
+        let line = String(ry).padStart(4) + " |";
+        for (let gx = 0; gx < 47; gx++) {
+          const x0 = Math.floor(gx / 47 * mw), x1 = Math.floor((gx + 1) / 47 * mw);
+          let sum = 0, n = 0;
+          for (let x = x0; x < x1; x++) { sum += personConf[ry * mw + x]; n++; }
+          const v = sum / n;
+          line += v > 0.5 ? "@" : v > 0.2 ? "#" : v > 0.05 ? ":" : " ";
+        }
+        log(line);
+      }
+
+      // ---- Otsu threshold on soft map ----
+      const hist = new Float64Array(101);
+      for (let i = 0; i < personConf.length; i++) hist[Math.min(100, Math.floor(personConf[i] * 100))]++;
+      let total = personConf.length;
+      let sum = 0;
+      for (let i = 0; i < 101; i++) sum += i * hist[i];
+      let sumB = 0, wB = 0, maxVar = 0, otsuT = 0;
+      for (let t = 0; t < 101; t++) {
+        wB += hist[t];
+        if (wB === 0) continue;
+        const wF = total - wB;
+        if (wF === 0) break;
+        sumB += t * hist[t];
+        const mB = sumB / wB;
+        const mF = (sum - sumB) / wF;
+        const v = wB * wF * (mB - mF) * (mB - mF);
+        if (v > maxVar) { maxVar = v; otsuT = t; }
+      }
+      log("\nOtsu threshold on personConf: " + (otsuT / 100).toFixed(2) + "  (maxVar=" + maxVar.toFixed(0) + ")");
+
+      // ---- slab metrics at threshold 0.5 (bottom 20 rows) ----
+      const thr = 0.5;
+      const thrArr = new Float32Array(personConf);
+      let bottomEdge = 0;
+      for (let x = 0; x < mw; x++) if (thrArr[(mh - 1) * mw + x] >= thr) bottomEdge++;
+      const band = Math.max(1, Math.floor(mh * 0.05));
+      let bottomBand = 0;
+      for (let y = mh - band; y < mh; y++) for (let x = 0; x < mw; x++) if (thrArr[y * mw + x] >= thr) bottomBand++;
+      const lastRowOcc = bottomEdge / mw;
+      const bandOcc = bottomBand / (mw * band);
+      log("threshold=0.5 bottomEdgeOccupancy=" + lastRowOcc.toFixed(3) + " bottomBandOccupancy=" + bandOcc.toFixed(3));
+
+      $("status").textContent = "done";
+      render();
+    } catch (e) {
+      $("status").textContent = "ERROR: " + String(e).slice(0, 400);
+      render();
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Palm">
+  <path d="M60 110 Q64 70 62 40" fill="none" stroke="#062D22" stroke-width="7" stroke-linecap="round"/>
+  <path d="M62 42 C92 22 100 40 104 44 M62 42 C86 34 92 52 96 60 M62 42 C40 24 28 40 22 44 M62 42 C40 32 32 50 28 58 M62 42 C58 18 66 6 74 6 M62 42 C66 22 60 10 52 10" fill="none" stroke="#08713F" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="58" cy="46" r="5" fill="#062D22"/>
+  <circle cx="66" cy="44" r="5" fill="#062D22"/>
+</svg>

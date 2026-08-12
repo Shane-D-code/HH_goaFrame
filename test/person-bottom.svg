@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000">
+  <rect width="1600" height="1000" fill="#d7e7da"/>
+  <path d="M0 820 Q300 740 620 820 T1240 820 T1600 820 L1600 1000 L0 1000 Z" fill="#08713f"/>
+  <path d="M0 900 Q400 830 800 900 T1600 900 L1600 1000 L0 1000 Z" fill="#056033"/>
+  <circle cx="1400" cy="150" r="90" fill="#ffd400"/>
+  
+  <circle cx="800" cy="640" r="140" fill="#f3c9a0"/>
+  <path d="M632 724
+           Q632 472 800 472
+           Q968 472 968 724
+           Q940 822 898 850
+           L898 1046
+           Q800 1102 702 1046
+           L702 850
+           Q660 822 632 724 Z" fill="#3a2b1f"/>
+  <circle cx="758" cy="654" r="18.2" fill="#ffffff"/>
+  <circle cx="842" cy="654" r="18.2" fill="#ffffff"/>
+  <circle cx="759.4" cy="655.4" r="9.1" fill="#2b1f16"/>
+  <circle cx="840.6" cy="655.4" r="9.1" fill="#2b1f16"/>
+  <path d="M772 717 Q800 738 828 717" fill="none" stroke="#c2653a" stroke-width="14" stroke-linecap="round"/>
+  <path d="M702 850 Q688 948 709 1032" fill="none" stroke="#3a2b1f" stroke-width="18" stroke-linecap="round"/>
+  <path d="M898 850 Q912 948 891 1032" fill="none" stroke="#3a2b1f" stroke-width="18" stroke-linecap="round"/>
+
+</svg>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Decorative pattern">
+  <rect width="240" height="240" fill="#FFF8E8"/>
+  <g stroke="#08713F" stroke-width="4" fill="none">
+    <path d="M16 40 H200" stroke-dasharray="14 8"/>
+    <path d="M16 200 H224" stroke-dasharray="14 8"/>
+    <path d="M40 16 V196" stroke-dasharray="14 8"/>
+  </g>
+  <circle cx="60" cy="120" r="26" fill="#FFD400" stroke="#062D22" stroke-width="5"/>
+  <circle cx="120" cy="60" r="9" fill="#FF007A"/>
+  <circle cx="184" cy="120" r="9" fill="#FF007A"/>
+  <circle cx="120" cy="176" r="9" fill="#FF007A"/>
+  <circle cx="60" cy="60" r="5" fill="#062D22"/>
+  <circle cx="184" cy="176" r="5" fill="#062D22"/>
+  <path d="M96 120 q12 -14 24 0 q12 -14 24 0" fill="none" stroke="#062D22" stroke-width="5" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="HH Goa 2026 mark">
+  <rect x="10" y="10" width="100" height="100" rx="20" fill="#FFF8E8" stroke="#062D22" stroke-width="5"/>
+  <circle cx="36" cy="36" r="5" fill="#FF007A"/>
+  <circle cx="84" cy="36" r="5" fill="#FFD400" stroke="#062D22" stroke-width="3"/>
+  <text x="60" y="78" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="900" font-style="italic" font-size="52" fill="#062D22">HH</text>
+  <text x="60" y="104" text-anchor="middle" font-family="monospace" font-weight="700" font-size="16" letter-spacing="6" fill="#08713F">GOA ’26</text>
+</svg>
